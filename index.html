@@ -1,0 +1,1251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>D-CLING: Prior-Preserving Depth-Conditioned Fine-Tuning for Navigation Foundation Models</title>
+    <meta name="description" content="D-CLING: A prior-preserving fine-tuning framework for Navigation Foundation Models using depth conditioning via ControlNet-inspired architecture.">
+    <meta property="og:title" content="D-CLING: Prior-Preserving Depth-Conditioned Fine-Tuning for Navigation Foundation Models">
+    <meta property="og:description" content="A ControlNet-inspired depth-conditioned fine-tuning method that preserves pretrained navigation priors while adapting to novel environments.">
+    <meta name="twitter:card" content="summary_large_image">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Icons" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --accent: #0ea5e9;
+            --bg: #ffffff;
+            --bg-alt: #f8fafc;
+            --bg-card: #ffffff;
+            --text: #1e293b;
+            --text-secondary: #64748b;
+            --border: #e2e8f0;
+            --gradient-start: #1e3a5f;
+            --gradient-end: #0f172a;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            color: var(--text);
+            line-height: 1.7;
+            font-size: 16px;
+            background: var(--bg);
+        }
+
+        /* Hero Section */
+        .hero {
+            background: var(--bg);
+            color: var(--text);
+            padding: 80px 0 48px;
+            position: relative;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .container {
+            max-width: 960px;
+            margin: 0 auto;
+            padding: 0 24px;
+            position: relative;
+        }
+
+        .hero-content { text-align: center; }
+
+        .venue-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            margin-bottom: 24px;
+        }
+
+        .venue-badge img {
+            height: 80px;
+            width: auto;
+            max-width: min(70vw, 280px);
+            display: block;
+        }
+
+        h1 {
+            font-size: clamp(26px, 3.5vw, 38px);
+            font-weight: 700;
+            line-height: 1.25;
+            margin-bottom: 24px;
+            letter-spacing: -0.5px;
+            color: var(--text);
+        }
+
+        .authors {
+            font-size: 18px;
+            margin-bottom: 8px;
+            font-weight: 400;
+        }
+
+        .authors a {
+            color: var(--text);
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+
+        .authors a:hover { color: var(--primary); }
+
+        .affiliation {
+            font-size: 15px;
+            color: var(--text-secondary);
+            margin-bottom: 32px;
+        }
+
+        /* Buttons */
+        .btn-row {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 24px;
+            border-radius: 999px;
+            font-size: 15px;
+            font-weight: 500;
+            text-decoration: none;
+            transition: all 0.2s;
+            border: 1px solid var(--border);
+            color: var(--text);
+            background: var(--bg-alt);
+        }
+
+        .btn:hover {
+            background: #e2e8f0;
+            transform: translateY(-1px);
+            border-color: #cbd5e1;
+        }
+
+        .btn .material-icons { font-size: 20px; }
+
+        /* Section styling */
+        section {
+            padding: 64px 0;
+        }
+
+        section:nth-child(even) {
+            background: var(--bg-alt);
+        }
+
+        .section-title {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            color: var(--text);
+        }
+
+        .section-subtitle {
+            font-size: 16px;
+            color: var(--text-secondary);
+            margin-bottom: 32px;
+        }
+
+        .section-divider {
+            width: 48px;
+            height: 3px;
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+            border-radius: 0;
+            margin-bottom: 24px;
+        }
+
+        /* Abstract */
+        .abstract-text {
+            font-size: 17px;
+            line-height: 1.8;
+            color: var(--text);
+            text-align: justify;
+        }
+
+        /* Figure cards */
+        .figure-card {
+            background: var(--bg-card);
+            border-radius: 0;
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08), 0 8px 32px rgba(0,0,0,0.04);
+            border: 1px solid var(--border);
+            margin-bottom: 32px;
+        }
+
+        .figure-card img {
+            width: 80%;
+            display: block;
+            margin: 16px auto 0;
+        }
+
+        .figure-card .caption {
+            padding: 16px 20px;
+            font-size: 14px;
+            color: var(--text-secondary);
+            line-height: 1.6;
+            border-top: 1px solid var(--border);
+        }
+
+        .figure-card .caption strong {
+            color: var(--text);
+        }
+
+        /* Two-column figures */
+        .fig-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+        }
+
+        @media (max-width: 640px) {
+            .fig-grid { grid-template-columns: 1fr; }
+        }
+
+        #motivation .fig-grid {
+            align-items: stretch;
+        }
+
+        #motivation .figure-card {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        #motivation .figure-card img {
+            width: 100%;
+            height: auto;
+            margin: 0;
+        }
+
+        #motivation .fig-grid .figure-card:nth-child(1) img {
+            height: 260px;
+            object-fit: contain;
+            object-position: center 78%;
+        }
+
+        #motivation .fig-grid .figure-card:nth-child(2) img {
+            height: 260px;
+            object-fit: contain;
+            object-position: center center;
+        }
+
+        #motivation .figure-card .caption {
+            margin-top: auto;
+        }
+
+        #method .figure-card {
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        #offline .fig-grid {
+            align-items: stretch;
+        }
+
+        #offline .fig-grid .figure-card {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        #offline .fig-grid .figure-card img {
+            width: 100%;
+            aspect-ratio: 16 / 10;
+            object-fit: contain;
+            margin: 0;
+            padding: 10px;
+        }
+
+        #offline .fig-grid .figure-card .caption {
+            margin-top: auto;
+        }
+
+        .fig-grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+        }
+
+        @media (max-width: 768px) {
+            .fig-grid-3 { grid-template-columns: 1fr; }
+        }
+
+        /* Key points */
+        .key-points {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-top: 32px;
+        }
+
+        @media (max-width: 768px) {
+            .key-points { grid-template-columns: 1fr; }
+        }
+
+        .key-point {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 0;
+            padding: 24px;
+            transition: box-shadow 0.2s;
+        }
+
+        .key-point:hover {
+            box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+        }
+
+        .key-point-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 12px;
+            font-size: 22px;
+        }
+
+        .key-point-icon.blue { background: #dbeafe; color: var(--primary); }
+        .key-point-icon.green { background: #d1fae5; color: #059669; }
+        .key-point-icon.purple { background: #ede9fe; color: #7c3aed; }
+
+        .key-point h3 {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .key-point p {
+            font-size: 14px;
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+
+        /* Tables */
+        .table-wrapper {
+            overflow-x: auto;
+            margin: 24px 0;
+            border-radius: 0;
+            border: 1px solid var(--border);
+            background: var(--bg-card);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+
+        table th {
+            background: var(--bg-alt);
+            font-weight: 600;
+            padding: 12px 16px;
+            text-align: center;
+            border-bottom: 2px solid var(--border);
+            white-space: nowrap;
+            font-size: 13px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        table td {
+            padding: 10px 16px;
+            text-align: center;
+            border-bottom: 1px solid var(--border);
+        }
+
+        table td:first-child, table th:first-child {
+            text-align: left;
+            font-weight: 500;
+        }
+
+        table tbody tr:last-child td { border-bottom: none; }
+
+        table tbody tr:hover { background: rgba(37, 99, 235, 0.02); }
+
+        .best {
+            background: #dbeafe;
+            font-weight: 700;
+            color: var(--primary);
+            border-radius: 0;
+            padding: 2px 6px;
+        }
+
+        .ours-row {
+            background: linear-gradient(90deg, rgba(37, 99, 235, 0.04), rgba(14, 165, 233, 0.04));
+            font-weight: 600;
+        }
+
+        .ours-row td { border-bottom-color: transparent; }
+
+        .table-title {
+            font-size: 15px;
+            font-weight: 600;
+            padding: 16px 20px 0;
+            color: var(--text);
+        }
+
+        .table-desc {
+            font-size: 13px;
+            color: var(--text-secondary);
+            padding: 4px 20px 12px;
+        }
+
+        /* Scenario cards */
+        .scenario-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin: 24px 0;
+        }
+
+        @media (max-width: 768px) {
+            .scenario-grid { grid-template-columns: 1fr; }
+        }
+
+        .scenario-card {
+            border-radius: 0;
+            overflow: hidden;
+            border: 1px solid var(--border);
+            background: var(--bg-card);
+        }
+
+        .scenario-card img {
+            width: 92%;
+            display: block;
+            margin: 12px auto 0;
+        }
+
+        .scenario-card video {
+            width: 100%;
+            display: block;
+            margin: 0;
+            border-radius: 0;
+        }
+
+        video[data-expandable="true"] {
+            cursor: zoom-in;
+        }
+
+        .scenario-card .scenario-info {
+            padding: 14px 16px;
+        }
+
+        .scenario-card h4 {
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .scenario-card p {
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        .failure-showcase {
+            max-width: 480px;
+            margin: 24px auto 8px;
+            border-radius: 0;
+        }
+
+        .failure-showcase img {
+            width: 100%;
+            display: block;
+            margin: 0;
+        }
+
+        .failure-showcase video {
+            width: 100%;
+            display: block;
+            margin: 0;
+            background: #000;
+            border-top: 1px solid var(--border);
+        }
+
+        /* Citation */
+        .citation-block {
+            background: var(--gradient-end);
+            color: #94a3b8;
+            padding: 20px 24px;
+            border-radius: 0;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            line-height: 1.8;
+            overflow-x: auto;
+            position: relative;
+        }
+
+        .citation-block .key { color: #93c5fd; }
+        .citation-block .val { color: #fde68a; }
+
+        .copy-btn {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            color: white;
+            padding: 6px 12px;
+            border-radius: 0;
+            cursor: pointer;
+            font-size: 12px;
+            font-family: 'Inter', sans-serif;
+            transition: background 0.2s;
+        }
+
+        .copy-btn:hover { background: rgba(255,255,255,0.2); }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 32px 0;
+            font-size: 13px;
+            color: var(--text-secondary);
+            border-top: 1px solid var(--border);
+        }
+
+        footer a { color: var(--primary); text-decoration: none; }
+        footer a:hover { text-decoration: underline; }
+
+        /* Method highlight box */
+        .highlight-box {
+            background: linear-gradient(135deg, #eff6ff, #f0f9ff);
+            border: 1px solid #bfdbfe;
+            border-radius: 0;
+            padding: 24px;
+            margin: 24px 0;
+        }
+
+        .highlight-box h3 {
+            font-size: 17px;
+            font-weight: 600;
+            color: var(--primary-dark);
+            margin-bottom: 12px;
+        }
+
+        .highlight-box p, .highlight-box li {
+            font-size: 15px;
+            color: #334155;
+            line-height: 1.7;
+        }
+
+        .highlight-box ul {
+            padding-left: 20px;
+            margin-top: 8px;
+        }
+
+        .highlight-box li { margin-bottom: 6px; }
+
+        /* Smooth scrolling */
+        html { scroll-behavior: smooth; }
+
+        /* Nav */
+        nav {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(255,255,255,0.9);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+        }
+
+        nav .container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 0 24px;
+            flex-wrap: wrap;
+        }
+
+        nav a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 500;
+            padding: 14px 12px;
+            transition: color 0.2s;
+        }
+
+        nav a:hover { color: var(--primary); }
+
+        /* Offline table - scrollable */
+        .offline-table-wrapper {
+            overflow-x: auto;
+        }
+
+        .offline-table-wrapper table {
+            min-width: 700px;
+        }
+
+        /* Stat badge */
+        .stat-row {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+            margin: 24px 0;
+            justify-content: center;
+        }
+
+        .stat-badge {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 0;
+            padding: 16px 24px;
+            text-align: center;
+            flex: 1;
+            min-width: 140px;
+        }
+
+        .stat-badge .stat-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .stat-badge .stat-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-top: 4px;
+        }
+
+        /* Affiliation Logo */
+        .affiliation-logo {
+            margin-top: 24px;
+            margin-bottom: 32px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .affiliation-logo a {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+        }
+
+        .affiliation-logo img {
+            height: 140px;
+            object-fit: contain;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.05));
+            transition: transform 0.3s ease, filter 0.3s ease;
+            cursor: pointer;
+        }
+
+        .affiliation-logo a:hover img {
+            transform: scale(1.08);
+            filter: drop-shadow(0 4px 12px rgba(0,0,0,0.12));
+        }
+
+        /* Overview video */
+        .overview-section {
+            padding: 64px 0 48px;
+        }
+
+        .overview-video-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 0;
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08), 0 8px 32px rgba(0,0,0,0.04);
+        }
+
+        .overview-video-card video {
+            width: 100%;
+            display: block;
+            aspect-ratio: 16 / 9;
+            background: #0f172a;
+        }
+
+        .overview-video-caption {
+            padding: 14px 18px;
+            font-size: 14px;
+            color: var(--text-secondary);
+            border-top: 1px solid var(--border);
+        }
+
+        /* Video expand modal */
+        .video-expand-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(2, 6, 23, 0.85);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            padding: 24px;
+        }
+
+        .video-expand-overlay.active {
+            display: flex;
+        }
+
+        .video-expand-content {
+            position: relative;
+            width: min(96vw, 1200px);
+            max-height: 92vh;
+        }
+
+        .video-expand-content video {
+            width: 100%;
+            max-height: 92vh;
+            display: block;
+            background: #000;
+            border: 1px solid rgba(148, 163, 184, 0.35);
+        }
+
+        .video-expand-close {
+            position: absolute;
+            top: -42px;
+            right: 0;
+            border: 1px solid rgba(148, 163, 184, 0.45);
+            background: rgba(15, 23, 42, 0.85);
+            color: #e2e8f0;
+            padding: 8px 12px;
+            font-size: 13px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Hero -->
+<div class="hero">
+    <div class="container hero-content">
+        <div class="venue-badge">
+            <img src="img/ICRA2026-Logo-Vienna_higher-Resolution.webp" alt="ICRA 2026 Vienna logo">
+        </div>
+        <h1>D-CLING: Prior-Preserving Depth-Conditioned<br>Fine-Tuning for Navigation Foundation Models</h1>
+        <div class="authors">
+            <a href="https://scholar.google.com/citations?user=dvHv1EMAAAAJ&hl=ja">Shintaro Nakaoka</a>,
+            <a href="https://scholar.google.com/citations?user=HZTjkiMAAAAJ&hl=ja">Takayuki Kanai</a>,
+            <a href="https://ieeexplore.ieee.org/author/37085581885">Kazuhito Tanaka</a>
+        </div>
+        <div class="affiliation">
+            Frontier Research Center, Toyota Motor Corporation
+        </div>
+        <div class="affiliation-logo">
+            <a href="https://global.toyota/en/mobility/frontier-research/" target="_blank" rel="noopener noreferrer">
+                <img src="img/frc-logo-tate.png" alt="Frontier Research Center logo">
+            </a>
+        </div>
+        <div class="btn-row">
+            <a class="btn" href="https://arxiv.org/pdf/2605.19690" target="_blank">
+                <span class="material-icons">description</span> Paper
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Navigation -->
+<nav>
+    <div class="container">
+        <a href="#abstract">Abstract</a>
+        <a href="#motivation">Motivation</a>
+        <a href="#method">Method</a>
+        <a href="#results">Results</a>
+        <a href="#offline">Offline Eval</a>
+        <a href="#ablation">Ablation</a>
+        <a href="#citation">Citation</a>
+    </div>
+</nav>
+
+<!-- Overview Video -->
+<section class="overview-section" id="overview-video">
+    <div class="container">
+        <div class="section-divider"></div>
+        <h2 class="section-title">Method Overview Video</h2>
+        <p class="section-subtitle">A full overview of the D-CLING framework.</p>
+        <div class="overview-video-card">
+            <video controls preload="metadata" playsinline data-expandable="true">
+                <source src="videos/overview.mp4" type="video/mp4">
+                Your browser does not support the video tag.
+            </video>
+            <div class="overview-video-caption">
+                Video: Overall overview of the proposed method.
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Abstract -->
+<section id="abstract">
+    <div class="container">
+        <div class="section-divider"></div>
+        <h2 class="section-title">Abstract</h2>
+        <p class="abstract-text">
+            Navigation Foundation Models (NFMs) trained on large, cross-embodied datasets have demonstrated powerful generalizability across various scenarios.
+            Adopting in-domain fine-tuning upon an NFM efficiently calibrates the visuomotor policy, promising further improvement even in novel scenarios.
+            However, fine-tuned models still suffer from poor obstacle avoidance or fail to properly reach provided goals.
+            Furthermore, such model updates on a small subset of data typically erode the pretrained prior, compromising pretraining generalization.
+        </p>
+        <br>
+        <p class="abstract-text">
+            In this work, we present <strong>D-CLING</strong> (<em>Depth-Conditioned, ControlNet-driven Learning for General Navigation Models</em>), a novel fine-tuning method that leverages large-scale pretraining while efficiently learning in novel setups.
+            Inspired by ControlNet, we fine-tune an NFM by attaching a trainable copy of the pretrained backbone using zero-initialized residual pathways, thereby learning geometric cues from dense depth maps.
+            This design enables the model to efficiently acquire in-domain geometry while preserving pretrained knowledge across various behaviors.
+        </p>
+
+        <div class="key-points">
+            <div class="key-point">
+                <div class="key-point-icon blue"><span class="material-icons">shield</span></div>
+                <h3>Prior-Preserving Fine-Tuning</h3>
+                <p>Retains pretrained policy priors while explicitly injecting geometry-awareness through depth conditioning.</p>
+            </div>
+            <div class="key-point">
+                <div class="key-point-icon green"><span class="material-icons">precision_manufacturing</span></div>
+                <h3>Comprehensive Validation</h3>
+                <p>Superior goal reachability and obstacle avoidance in both real-robot deployments and offline evaluations.</p>
+            </div>
+            <div class="key-point">
+                <div class="key-point-icon purple"><span class="material-icons">rocket_launch</span></div>
+                <h3>Beyond Fine-Tuned Domain</h3>
+                <p>The fine-tuned model extends navigation capability beyond the fine-tuning domain, enabling continuous learning.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Motivation -->
+<section id="motivation">
+    <div class="container">
+        <div class="section-divider"></div>
+        <h2 class="section-title">Motivation</h2>
+        <p class="section-subtitle">Why do Navigation Foundation Models need depth-conditioned fine-tuning?</p>
+
+        <div class="fig-grid">
+            <div class="figure-card">
+                <img src="img/failure_case_zero_shot_nomad.png" alt="Failure cases of zero-shot NoMaD">
+                <div class="caption">
+                    <strong>Domain shift in geometric perception.</strong> Zero-shot NoMaD fails in real-robot navigation due to differences in camera configuration (e.g., fisheye vs. pinhole), leading to unsafe clearance and distance misestimation.
+                </div>
+            </div>
+            <div class="figure-card">
+                <img src="img/waypoint_visualization_before_after_ft.png" alt="Trajectory diversity collapse after fine-tuning">
+                <div class="caption">
+                    <strong>Catastrophic forgetting after fine-tuning.</strong> <em>Left:</em> Zero-shot NoMaD generates diverse trajectories. <em>Right:</em> After fine-tuning, trajectory diversity collapses drastically, indicating loss of pretrained priors.
+                </div>
+            </div>
+        </div>
+
+        <div class="highlight-box">
+            <h3>Two Key Challenges</h3>
+            <ul>
+                <li><strong>Lack of geometry awareness</strong> &mdash; NFMs struggle with domain shift from camera configuration differences (field of view, distortion), leading to navigation failures in novel environments.</li>
+                <li><strong>Catastrophic forgetting</strong> &mdash; Standard fine-tuning erodes the pretrained behavioral diversity, which is crucial for handling various navigational scenarios like junction selection and obstacle avoidance.</li>
+            </ul>
+        </div>
+    </div>
+</section>
+
+<!-- Method -->
+<section id="method">
+    <div class="container">
+        <div class="section-divider"></div>
+        <h2 class="section-title">Method</h2>
+        <p class="section-subtitle">ControlNet-inspired prior-preserving architecture: frozen RGB policy + trainable depth branch</p>
+
+        <div class="figure-card">
+            <img src="img/overview_of_our_approach.png" alt="Overview of D-CLING approach" style="width: 70%;">
+            <div class="caption">
+                <strong>Overview of D-CLING.</strong> A pretrained NoMaD RGB branch remains frozen, while a trainable depth branch learns geometric corrections. Short RGB history and goal image are encoded as in NoMaD, and depth-conditioned features are injected into intermediate layers through zero-initialized residual paths.
+            </div>
+        </div>
+
+        <div class="figure-card">
+            <img src="img/model_architecture.png" alt="D-CLING model architecture">
+            <div class="caption">
+                <strong>Model Architecture.</strong> D-CLING copies the pretrained backbone to form a <em>Depth Branch</em>. RGB-D input is first projected by a 4&rarr;3 embedding layer, then passed through a U-Net diffusion backbone. At each corresponding layer, depth features are fused into the frozen RGB branch with zero-initialized 1&times;1 convolutions.
+            </div>
+        </div>
+
+        <div class="highlight-box">
+            <h3>Method Overview</h3>
+            <ul>
+                <li><strong>Prior-preserving design:</strong> The pretrained RGB branch is frozen to keep NoMaD's original navigation behaviors.</li>
+                <li><strong>Depth-conditioned adaptation:</strong> A trainable depth branch injects geometric cues through zero-initialized residual fusion, so adaptation starts safely and grows progressively.</li>
+                <li><strong>Same policy objective, better geometry:</strong> D-CLING keeps the original action-prediction objective while improving obstacle-distance and clearance awareness under camera/domain shift.</li>
+            </ul>
+        </div>
+    </div>
+</section>
+
+<!-- Real-World Results -->
+<section id="results">
+    <div class="container">
+        <div class="section-divider"></div>
+        <h2 class="section-title">Real-World Experiments</h2>
+        <p class="section-subtitle">Evaluated on Toyota HSR robot across three challenging scenarios</p>
+
+
+        <!-- Scenarios -->
+        <div class="scenario-grid">
+            <div class="scenario-card">
+                <video autoplay muted loop playsinline preload="metadata" aria-label="Basic Obstacle scenario" data-expandable="true">
+                    <source src="videos/basic_obstacle.mp4" type="video/mp4">
+                </video>
+                <div class="scenario-info">
+                    <h4>(i) Basic Obstacle</h4>
+                    <p>Corridor traversal with visual avoidance of a stationary box.</p>
+                </div>
+            </div>
+            <div class="scenario-card">
+                <video autoplay muted loop playsinline preload="metadata" aria-label="Dynamic Corridor scenario" data-expandable="true">
+                    <source src="videos/dynamic_corrider.mp4" type="video/mp4">
+                </video>
+                <div class="scenario-info">
+                    <h4>(ii) Dynamic Corridor</h4>
+                    <p>After 10m travel, avoid an unmapped chair at corridor center.</p>
+                </div>
+            </div>
+            <div class="scenario-card">
+                <video autoplay muted loop playsinline preload="metadata" aria-label="Long-range scenario" data-expandable="true">
+                    <source src="videos/Long-range.mp4" type="video/mp4">
+                </video>
+                <div class="scenario-info">
+                    <h4>(iii) Long-range</h4>
+                    <p>~50m trajectory across two junctions with scene dynamics.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="figure-card failure-showcase">
+            <video autoplay muted loop playsinline preload="metadata" aria-label="Failure case of baselines video" data-expandable="true">
+                <source src="videos/failure_case.mp4" type="video/mp4">
+            </video>
+            <div class="caption">
+                <strong>Failure case of baselines.</strong> Baseline policies can fail to avoid obstacles robustly under camera/domain shifts.
+            </div>
+        </div>
+
+        <!-- Results table -->
+        <div class="table-wrapper">
+            <div class="table-title">Real-World Navigation Performance</div>
+            <div class="table-desc">Success rate (SR) for 10 trials each in (i)-(ii), average interventions of 5 trials for (iii)</div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Method</th>
+                        <th>Training</th>
+                        <th>Modality</th>
+                        <th>(i) Basic Obstacle<br>SR (%) &uarr;</th>
+                        <th>(ii) Dynamic Corridor<br>SR (%) &uarr;</th>
+                        <th>(iii) Long-range<br>Interventions &darr;</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>NoMaD</td>
+                        <td>Frozen</td>
+                        <td>RGB</td>
+                        <td>50</td>
+                        <td>0</td>
+                        <td>2.6</td>
+                    </tr>
+                    <tr>
+                        <td>NoMaD-FT</td>
+                        <td>Full fine-tune</td>
+                        <td>RGB</td>
+                        <td>30</td>
+                        <td>10</td>
+                        <td>3.2</td>
+                    </tr>
+                    <tr>
+                        <td>NoMaD-EF</td>
+                        <td>Early fusion</td>
+                        <td>RGB-D</td>
+                        <td>40</td>
+                        <td>0</td>
+                        <td>4.4</td>
+                    </tr>
+                    <tr class="ours-row">
+                        <td><strong>D-CLING (Ours)</strong></td>
+                        <td><strong>Zero-init</strong></td>
+                        <td><strong>RGB-D</strong></td>
+                        <td><span class="best">70</span></td>
+                        <td><span class="best">60</span></td>
+                        <td><span class="best">1.2</span></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+    </div>
+</section>
+
+<div id="video-expand-overlay" class="video-expand-overlay" aria-hidden="true">
+    <div class="video-expand-content" role="dialog" aria-modal="true" aria-label="Expanded video player">
+        <button id="video-expand-close" class="video-expand-close" type="button">Close (Esc)</button>
+        <video id="video-expand-player" controls playsinline preload="metadata"></video>
+    </div>
+</div>
+
+<!-- Offline Evaluation -->
+<section id="offline">
+    <div class="container">
+        <div class="section-divider"></div>
+        <h2 class="section-title">Offline Evaluation</h2>
+        <p class="section-subtitle">Action prediction accuracy across fine-tuning and pretrained domains</p>
+
+        <div class="table-wrapper offline-table-wrapper">
+            <div class="table-title">Benchmark on Offline Data</div>
+            <div class="table-desc">ADE / FDE / DTW &mdash; lower is better. Bold = best, underline = runner-up.</div>
+            <table>
+                <thead>
+                    <tr>
+                        <th rowspan="2">Method</th>
+                        <th colspan="3" style="border-bottom: 1px solid var(--border);">F.T. Dataset<br><small>RealHSRNav</small></th>
+                        <th colspan="3" style="border-bottom: 1px solid var(--border);">Recon</th>
+                        <th colspan="3" style="border-bottom: 1px solid var(--border);">GoStanford</th>
+                        <th colspan="3" style="border-bottom: 1px solid var(--border);">Sacson</th>
+                        <th colspan="3" style="border-bottom: 1px solid var(--border);">Scand</th>
+                    </tr>
+                    <tr>
+                        <th>ADE</th><th>FDE</th><th>DTW</th>
+                        <th>ADE</th><th>FDE</th><th>DTW</th>
+                        <th>ADE</th><th>FDE</th><th>DTW</th>
+                        <th>ADE</th><th>FDE</th><th>DTW</th>
+                        <th>ADE</th><th>FDE</th><th>DTW</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>NoMaD</td>
+                        <td><u>1.326</u></td><td><u>2.160</u></td><td><u>0.917</u></td>
+                        <td><u>1.691</u></td><td><span class="best">2.996</span></td><td><span class="best">1.301</span></td>
+                        <td>2.267</td><td><u>4.448</u></td><td><u>1.888</u></td>
+                        <td><u>2.508</u></td><td><span class="best">4.285</span></td><td>2.003</td>
+                        <td>2.035</td><td><u>2.990</u></td><td><u>1.283</u></td>
+                    </tr>
+                    <tr>
+                        <td>NoMaD-FT</td>
+                        <td>2.138</td><td>5.484</td><td>2.255</td>
+                        <td>1.810</td><td>4.775</td><td>1.956</td>
+                        <td><u>2.097</u></td><td>5.436</td><td>2.216</td>
+                        <td><span class="best">1.861</span></td><td>4.435</td><td><span class="best">1.913</span></td>
+                        <td><span class="best">1.622</span></td><td>4.115</td><td>1.659</td>
+                    </tr>
+                    <tr>
+                        <td>NoMaD-EF</td>
+                        <td>1.897</td><td>4.244</td><td>1.674</td>
+                        <td>2.222</td><td>4.676</td><td>1.991</td>
+                        <td>2.540</td><td>6.246</td><td>2.592</td>
+                        <td>2.737</td><td>5.497</td><td>2.455</td>
+                        <td>2.428</td><td>5.063</td><td>2.045</td>
+                    </tr>
+                    <tr class="ours-row">
+                        <td><strong>D-CLING (Ours)</strong></td>
+                        <td><span class="best">1.298</span></td><td><span class="best">1.443</span></td><td><span class="best">0.726</span></td>
+                        <td><span class="best">1.502</span></td><td><u>3.037</u></td><td><u>1.312</u></td>
+                        <td><span class="best">1.812</span></td><td><span class="best">4.275</span></td><td><span class="best">1.739</span></td>
+                        <td>2.521</td><td><u>4.385</u></td><td><u>1.929</u></td>
+                        <td><u>1.839</u></td><td><span class="best">2.401</span></td><td><span class="best">1.065</span></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="fig-grid" style="margin-top: 32px;">
+            <div class="figure-card">
+                <img src="img/realhsrnav_offline_evaluation.png" alt="RealHSRNav offline evaluation">
+                <div class="caption"><strong>(a) RealHSRNav</strong> &mdash; Predicted waypoints closely match ground truth.</div>
+            </div>
+            <div class="figure-card">
+                <img src="img/go_stanford_offline_evaluation.png" alt="GoStanford offline evaluation">
+                <div class="caption"><strong>(b) GoStanford</strong> &mdash; D-CLING maintains accuracy even on the pretrained domain.</div>
+            </div>
+        </div>
+
+        <div class="highlight-box">
+            <h3>Key Finding: Beyond-Domain Generalization</h3>
+            <p>
+                D-CLING fine-tuned <em>only on RealHSRNav</em> achieves competitive or even <strong>better</strong> performance on the NoMaD pretraining datasets compared to zero-shot NoMaD.
+                This demonstrates that our approach not only adapts to the target domain but also extends the pretrained model's capability, supporting continuous learning for general navigation.
+            </p>
+        </div>
+    </div>
+</section>
+
+<!-- Ablation -->
+<section id="ablation">
+    <div class="container">
+        <div class="section-divider"></div>
+        <h2 class="section-title">Ablation: RGB vs. RGB-D Conditioning</h2>
+        <p class="section-subtitle">Validating the benefit of depth conditioning in the ControlNet architecture</p>
+
+        <!-- Scenario descriptions -->
+        <div class="fig-grid">
+            <div class="figure-card">
+                <div style="padding: 16px; background: var(--bg-alt); text-align: center;">
+                    <h4 style="margin-bottom: 8px; font-size: 16px; font-weight: 600;">Single Obstacle</h4>
+                    <p style="font-size: 13px; color: var(--text-secondary); line-height: 1.6;">
+                        The robot traverses a corridor while avoiding a single stationary chair placed along its route. 
+                        This scenario is similar to the real-world <em>Dynamic Corridor</em> and is represented in the training dataset.
+                    </p>
+                </div>
+                <video autoplay muted loop playsinline preload="metadata" aria-label="Single Obstacle ablation video" data-expandable="true" style="width: 100%; display: block; margin-top: 12px; background: #000;">
+                    <source src="videos/single_obstacle.mp4" type="video/mp4">
+                </video>
+            </div>
+            <div class="figure-card">
+                <div style="padding: 16px; background: var(--bg-alt); text-align: center;">
+                    <h4 style="margin-bottom: 8px; font-size: 16px; font-weight: 600;">Multi Obstacle <span style="background: #fef3c7; color: #b45309; padding: 2px 8px; border-radius: 0; font-size: 11px; font-weight: 600; margin-left: 6px;">Out-of-Distribution</span></h4>
+                    <p style="font-size: 13px; color: var(--text-secondary); line-height: 1.6;">
+                        The robot navigates through a 15&times;5 m² area with three obstacles placed at uniform intervals in an alternating left-right arrangement. 
+                        <strong>This configuration is NOT in the training dataset.</strong>
+                    </p>
+                </div>
+                <video autoplay muted loop playsinline preload="metadata" aria-label="Multi Obstacle ablation video" data-expandable="true" style="width: 100%; display: block; margin-top: 12px; background: #000;">
+                    <source src="videos/multi_obstacle.mp4" type="video/mp4">
+                </video>
+            </div>
+        </div>
+
+        <!-- Results table -->
+        <div class="table-wrapper" style="max-width: 560px; margin: 32px auto;">
+            <div class="table-title">RGB vs. RGB-D ControlNet Fine-Tuning</div>
+            <div class="table-desc">Success rate on obstacle avoidance scenarios (higher is better)</div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Method</th>
+                        <th>Modality</th>
+                        <th>(i) Single<br>SR (%) &uarr;</th>
+                        <th>(ii) Multi (OOD)<br>SR (%) &uarr;</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>NoMaD-FT</td>
+                        <td>RGB</td>
+                        <td>60</td>
+                        <td>10</td>
+                    </tr>
+                    <tr class="ours-row">
+                        <td><strong>D-CLING (Ours)</strong></td>
+                        <td><strong>RGB-D</strong></td>
+                        <td><span class="best">80</span></td>
+                        <td><span class="best">100</span></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="highlight-box">
+            <h3>Depth Conditioning Enables Out-of-Distribution Generalization</h3>
+            <p>
+                The most dramatic improvement occurs in the <strong>out-of-distribution Multi Obstacle scenario</strong> (10% &rarr; 100%), where RGB-only fine-tuning fails due to delayed avoidance initiation.
+                Depth conditioning strengthens geometric awareness and spatial reasoning, enabling earlier and more robust obstacle avoidance even in unseen obstacle configurations.
+                This validates that our approach successfully transfers learned depth-awareness to novel scenarios.
+            </p>
+        </div>
+    </div>
+</section>
+
+<!-- Citation -->
+<section id="citation">
+    <div class="container">
+        <div class="section-divider"></div>
+        <h2 class="section-title">Citation</h2>
+        <p class="section-subtitle">If you find this work useful, please consider citing our paper.</p>
+
+        <div class="citation-block">
+            <button class="copy-btn" onclick="navigator.clipboard.writeText(document.getElementById('bibtex-text').innerText)">Copy BibTeX</button>
+<pre id="bibtex-text"><span class="key">@inproceedings</span>{nakaoka2026dcling,
+  <span class="key">title</span>     = {<span class="val">D-CLING: Prior-Preserving Depth-Conditioned Fine-Tuning
+               for Navigation Foundation Models</span>},
+  <span class="key">author</span>    = {<span class="val">Shintaro Nakaoka and Takayuki Kanai and Kazuhito Tanaka</span>},
+  <span class="key">booktitle</span> = {<span class="val">IEEE International Conference on Robotics and Automation (ICRA)</span>},
+  <span class="key">year</span>      = {<span class="val">2026</span>}
+}</pre>
+        </div>
+    </div>
+</section>
+
+<!-- Notification -->
+<section style="padding: 40px 0;">
+    <div class="container">
+        <p style="font-size: 12px; font-weight: 600; color: #94a3b8; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px;">Notification</p>
+        <p style="font-size: 13px; color: #94a3b8; line-height: 1.7;">
+            The project page was solely developed for and published as part of the publication, titled
+            &ldquo;D-CLING: Prior-Preserving Depth-Conditioned Fine-Tuning for Navigation Foundation Models&rdquo;
+            for its visualization. We do not ensure the future maintenance and monitoring of this page.
+            Contents might be updated or deleted without notice regarding the original manuscript update and policy change.
+        </p>
+        <p style="font-size: 13px; color: #94a3b8; line-height: 1.7; margin-top: 6px;">
+            This webpage template was adapted from <a href="https://woven-planet.github.io/DiffusionNOCS/" style="color: #94a3b8; text-decoration: underline;">DiffusionNOCS</a> &mdash; we thank Takuya Ikeda for additional support and making their source available.
+        </p>
+    </div>
+</section>
+
+<!-- Footer -->
+<footer>
+    <div class="container">
+        <p>D-CLING &mdash; Frontier Research Center, Toyota Motor Corporation</p>
+    </div>
+</footer>
+
+<script>
+    (function () {
+        var overlay = document.getElementById('video-expand-overlay');
+        var player = document.getElementById('video-expand-player');
+        var closeBtn = document.getElementById('video-expand-close');
+        var expandableVideos = document.querySelectorAll('video[data-expandable="true"]');
+
+        function openExpandedVideo(sourceVideo) {
+            var src = sourceVideo.currentSrc || sourceVideo.getAttribute('src');
+            if (!src) {
+                var sourceTag = sourceVideo.querySelector('source');
+                src = sourceTag ? sourceTag.getAttribute('src') : '';
+            }
+            if (!src) return;
+
+            player.src = src;
+            overlay.classList.add('active');
+            overlay.setAttribute('aria-hidden', 'false');
+            player.play().catch(function () {});
+        }
+
+        function closeExpandedVideo() {
+            overlay.classList.remove('active');
+            overlay.setAttribute('aria-hidden', 'true');
+            player.pause();
+            player.removeAttribute('src');
+            player.load();
+        }
+
+        expandableVideos.forEach(function (video) {
+            if (video.hasAttribute('controls')) {
+                video.addEventListener('dblclick', function () { openExpandedVideo(video); });
+            } else {
+                video.addEventListener('click', function () { openExpandedVideo(video); });
+            }
+        });
+
+        closeBtn.addEventListener('click', closeExpandedVideo);
+        overlay.addEventListener('click', function (event) {
+            if (event.target === overlay) closeExpandedVideo();
+        });
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape' && overlay.classList.contains('active')) {
+                closeExpandedVideo();
+            }
+        });
+    })();
+</script>
+
+</body>
+</html>
